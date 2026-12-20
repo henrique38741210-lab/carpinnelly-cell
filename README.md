@@ -1,1 +1,0 @@
-# carpinnelly-cell
