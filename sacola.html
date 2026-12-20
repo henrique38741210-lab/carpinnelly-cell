@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha sacola — Carpinnelly Cell</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<main>
+  <div class="caixa">
+    <h1 id="titulo" style="font-size:clamp(32px,4.6vw,52px);margin-top:30px">Veja o que está na sua sacola.</h1>
+    <p class="suave">Marque ✔ os celulares que você quer levar agora. Depois toque em <b>Pagar</b>.</p>
+
+    <div class="sacola-grade" id="conteudo"></div>
+  </div>
+</main>
+
+<!-- sobreposição: CEP e formas de pagamento -->
+<div class="sobre" id="sobre-pagar">
+  <div class="janela pequena" id="janela-pagar" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="js/dados.js"></script>
+<script>
+montarCabecalho(3);
+montarFlutuantes("baixo");
+
+// ---------- desenhar a sacola ----------
+function desenhar() {
+  const itens = Sacola.itens();
+  const box = $("#conteudo");
+  Sacola.atualizarContador();
+
+  if (!itens.length) {
+    box.style.display = "block";
+    box.innerHTML = `<div class="vazio"><div class="grande">🛍️</div><h2>Sua sacola está vazia</h2>
+      <p class="suave" style="margin:10px 0 24px">Que tal escolher um celular?</p>
+      <a class="btn" href="index.html">Ver os celulares</a></div>`;
+    return;
+  }
+  box.style.display = "";
+  const sel = Sacola.selecionados();
+  const sub = Sacola.subtotal(sel);
+
+  box.innerHTML = `
+  <div>
+    ${itens.map((i) => `
+      <div class="item ${i.selecionado ? "sel" : ""}" data-uid="${i.uid}">
+        <input type="checkbox" ${i.selecionado ? "checked" : ""} aria-label="Levar este produto" title="Marque para levar este celular">
+        <div class="mini-foto"><img src="${i.img}" alt="${i.nome}"></div>
+        <div>
+          <h3>${i.nome}</h3>
+          <div class="det">${i.memoria} · ${i.cor}</div>
+          <div class="det">🚚 Envio rápido</div>
+          <button class="rem">Remover</button>
+        </div>
+        <div class="dir">
+          <div class="valor">${dinheiro(i.preco * i.qtd)}</div>
+          <select class="qtd" aria-label="Quantidade">${[1,2,3,4,5].map((q) => `<option value="${q}" ${q === i.qtd ? "selected" : ""}>Qtd: ${q}</option>`).join("")}</select>
+        </div>
+      </div>`).join("")}
+    <a class="link-voltar" href="index.html">+ Escolher outro celular</a>
+  </div>
+
+  <aside class="resumo-box">
+    <h3 style="margin-bottom:14px">Resumo</h3>
+    <div class="linha"><span>Celulares marcados</span><b>${sel.reduce((s, i) => s + i.qtd, 0)}</b></div>
+    <div class="linha"><span>Subtotal</span><b>${dinheiro(sub)}</b></div>
+    <div class="linha"><span>Envio</span><span class="gratis">GRÁTIS</span></div>
+    <div class="linha total"><span>Total</span><span>${dinheiro(sub)}</span></div>
+    <p class="pequeno suave" style="margin:6px 0 20px">Em até 12x no cartão de crédito.</p>
+    <button class="btn grande" id="btn-pagar" ${sel.length ? "" : "disabled"}>${sel.length ? "Pagar →" : "Marque um celular"}</button>
+  </aside>`;
+
+  $$(".item").forEach((el) => {
+    const uid = Number(el.dataset.uid);
+    $("input", el).onchange = (e) => { Sacola.mudar(uid, { selecionado: e.target.checked }); desenhar(); };
+    $(".qtd", el).onchange = (e) => { Sacola.mudar(uid, { qtd: Number(e.target.value) }); desenhar(); };
+    $(".rem", el).onclick = () => { Sacola.remover(uid); desenhar(); };
+  });
+  const bp = $("#btn-pagar");
+  if (bp) bp.onclick = abrirCep;
+}
+
+// ---------- sobreposição 1: CEP ----------
+const janela = $("#janela-pagar");
+const sobre = $("#sobre-pagar");
+const fechar = () => sobre.classList.remove("aberta");
+sobre.addEventListener("click", (e) => { if (e.target === sobre) fechar(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fechar(); });
+
+const maskCep = (v) => soNumeros(v).slice(0, 8).replace(/^(\d{5})(\d)/, "$1-$2");
+
+function abrirCep() {
+  const e0 = Pedido.ler()?.endereco || {};
+  const cep0 = Pedido.ler()?.cep || "";
+  janela.innerHTML = `
+    <button class="fechar" aria-label="Fechar">✕</button>
+    <div style="padding:40px 34px 34px">
+      <div style="font-size:46px">📍</div>
+      <h2 style="font-size:32px;margin:6px 0 8px">Para onde enviamos?</h2>
+      <p class="suave" style="margin-bottom:22px">Digite o seu CEP. Quando você terminar, a gente mostra a rua, o bairro e a cidade.</p>
+      <div class="campo">
+        <label for="cep">Seu CEP <small>São 8 números.</small></label>
+        <input id="cep" inputmode="numeric" placeholder="00000-000" maxlength="9" autocomplete="postal-code" value="${cep0}">
+        <div class="erro-msg" id="e-cep">Ops! O CEP precisa ter 8 números.</div>
+      </div>
+      <p id="status-cep" class="pequeno" style="margin:-6px 0 16px;min-height:22px"></p>
+
+      <div id="end" ${e0.rua ? "" : "hidden"}>
+        <div class="campo">
+          <label for="rua">Rua</label>
+          <input id="rua" placeholder="Nome da rua" value="${e0.rua || ""}">
+          <div class="erro-msg" id="e-rua">Digite o nome da rua.</div>
+        </div>
+        <div class="duas">
+          <div class="campo">
+            <label for="numero">Número</label>
+            <input id="numero" inputmode="numeric" placeholder="123" maxlength="8" value="${e0.numero || ""}">
+            <div class="erro-msg" id="e-numero">Digite o número (ou S/N).</div>
+          </div>
+          <div class="campo">
+            <label for="bairro">Bairro</label>
+            <input id="bairro" placeholder="Nome do bairro" value="${e0.bairro || ""}">
+            <div class="erro-msg" id="e-bairro">Digite o bairro.</div>
+          </div>
+        </div>
+        <div class="duas" style="grid-template-columns:2fr 1fr">
+          <div class="campo">
+            <label for="cidade">Cidade</label>
+            <input id="cidade" placeholder="Nome da cidade" value="${e0.cidade || ""}">
+            <div class="erro-msg" id="e-cidade">Digite a cidade.</div>
+          </div>
+          <div class="campo">
+            <label for="uf">Estado</label>
+            <input id="uf" placeholder="UF" maxlength="2" style="text-transform:uppercase" value="${e0.uf || ""}">
+            <div class="erro-msg" id="e-uf">Digite o estado.</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn grande" id="cep-ok">Continuar →</button>
+    </div>`;
+  sobre.classList.add("aberta");
+  $(".fechar", janela).onclick = fechar;
+
+  const inp = $("#cep"), box = $("#end"), st = $("#status-cep");
+  const campos = ["rua", "numero", "bairro", "cidade", "uf"];
+  const limpaErro = (id) => { $("#" + id).classList.remove("invalido"); $("#e-" + id)?.classList.remove("on"); };
+  campos.forEach((id) => ($("#" + id).oninput = () => limpaErro(id)));
+
+  // procura o endereço assim que o CEP chega aos 8 números
+  async function procurar() {
+    const cep = soNumeros(inp.value);
+    st.style.color = ""; st.textContent = "🔎 Procurando o seu endereço…";
+    const end = await buscarCep(cep);
+    if (soNumeros(inp.value) !== cep) return; // a pessoa já mudou o CEP
+    box.hidden = false;
+    if (end) {
+      $("#rua").value = end.rua || ""; $("#bairro").value = end.bairro || "";
+      $("#cidade").value = end.cidade || ""; $("#uf").value = end.uf || "";
+      campos.forEach(limpaErro);
+      st.style.color = "var(--ok)";
+      st.textContent = "✅ Achamos! Confira e digite só o número.";
+      $("#numero").focus();
+    } else {
+      st.style.color = "#ffcf6b";
+      st.textContent = "⚠️ Não achamos esse CEP sozinhos. Preencha o endereço abaixo.";
+      $("#rua").focus();
+    }
+  }
+  inp.oninput = () => {
+    inp.value = maskCep(inp.value); limpaErro("cep");
+    if (soNumeros(inp.value).length === 8) procurar();
+    else { box.hidden = true; st.textContent = ""; }
+  };
+  inp.onkeydown = (e) => { if (e.key === "Enter") $("#cep-ok").click(); };
+  setTimeout(() => inp.focus(), 100);
+
+  $("#cep-ok").onclick = () => {
+    const cep = soNumeros(inp.value);
+    if (cep.length !== 8) { inp.classList.add("invalido"); $("#e-cep").classList.add("on"); return; }
+    if (box.hidden) { procurar(); return; }
+    let ok = true, primeiro = null;
+    campos.forEach((id) => {
+      if (!$("#" + id).value.trim()) { $("#" + id).classList.add("invalido"); $("#e-" + id).classList.add("on"); ok = false; primeiro = primeiro || id; }
+    });
+    if (!ok) { $("#" + primeiro).focus(); return; }
+    abrirPagamento(cep, {
+      rua: $("#rua").value.trim(), numero: $("#numero").value.trim(), bairro: $("#bairro").value.trim(),
+      cidade: $("#cidade").value.trim(), uf: $("#uf").value.trim().toUpperCase(),
+    });
+  };
+}
+
+// consulta o ViaCEP (se estiver sem internet, o cliente preenche à mão)
+async function buscarCep(cep) {
+  try {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 4000);
+    const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: c.signal });
+    clearTimeout(t);
+    const d = await r.json();
+    if (d.erro) return null;
+    return { rua: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf };
+  } catch (e) { return null; }
+}
+
+// ---------- sobreposição 2: formas de pagamento ----------
+function abrirPagamento(cep, endereco) {
+  const sel = Sacola.selecionados();
+  const sub = Sacola.subtotal(sel);
+  const pedido = {
+    itens: sel.map((i) => ({ nome: i.nome, cor: i.cor, memoria: i.memoria, qtd: i.qtd, preco: i.preco, uid: i.uid })),
+    subtotal: sub, frete: 0, total: sub, cep: maskCep(cep), endereco,
+  };
+  Pedido.salvar(pedido);
+  const onde = endereco ? `${endereco.rua}, ${endereco.numero} · ${endereco.bairro} · ${endereco.cidade} - ${endereco.uf}` : "";
+
+  janela.innerHTML = `
+    <button class="fechar" aria-label="Fechar">✕</button>
+    <div style="padding:40px 34px 34px">
+      <h2 style="font-size:32px;margin-bottom:6px">Como você quer pagar?</h2>
+      <p class="suave pequeno">📍 Entrega em <b>${onde}</b><br>CEP ${pedido.cep} · <a href="#" id="trocar-cep">trocar endereço</a></p>
+
+      <div class="mini-resumo">
+        ${pedido.itens.map((i) => `<div class="linha"><span>${i.nome} ${i.memoria} ${i.qtd > 1 ? "× " + i.qtd : ""}<br><small class="suave">${i.cor}</small></span><b>${dinheiro(i.preco * i.qtd)}</b></div>`).join("")}
+        <div class="linha"><span>Frete <span class="selo-gratis">1ª compra</span></span><span class="gratis">GRÁTIS</span></div>
+        <div class="linha total"><span>Total</span><span>${dinheiro(pedido.total)}</span></div>
+      </div>
+
+      <div class="metodos">
+        <button class="metodo" data-m="debito"><span class="ic">💳</span><span><b>Cartão de débito</b><small>Sai direto da sua conta</small></span></button>
+        <button class="metodo" data-m="credito"><span class="ic">🧾</span><span><b>Cartão de crédito</b><small>Em até 12 vezes de ${dinheiro(pedido.total / 12)}</small></span></button>
+        <button class="metodo" data-m="pix"><span class="ic">⚡</span><span><b>Pix</b><small>Pague na hora pelo app do seu banco</small></span></button>
+      </div>
+    </div>`;
+  $(".fechar", janela).onclick = fechar;
+  $("#trocar-cep").onclick = (e) => { e.preventDefault(); abrirCep(); };
+  $$(".metodo", janela).forEach((b) => (b.onclick = () => {
+    const m = b.dataset.m;
+    Pedido.salvar({ ...Pedido.ler(), metodo: m });
+    location.href = m === "pix" ? "pix.html" : `cartao.html?tipo=${m}`;
+  }));
+}
+
+desenhar();
+montarRodape();
+</script>
+</body>
+</html>

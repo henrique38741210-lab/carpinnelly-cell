@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dados do cartão — Carpinnelly Cell</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<style>
+  .cartao-grade{display:grid;grid-template-columns:380px 1fr;gap:44px;align-items:start;padding:30px 0 80px}
+  @media (max-width:980px){.cartao-grade{grid-template-columns:1fr}}
+  .lado{position:sticky;top:96px}
+  @media (max-width:980px){.lado{position:static}}
+  .grupo-titulo{margin:30px 0 16px;padding-top:24px;border-top:1px solid var(--borda)}
+</style>
+</head>
+<body>
+
+<main>
+  <div class="caixa">
+    <a class="link-voltar" href="sacola.html">← Voltar para a sacola</a>
+    <h1 id="titulo" style="font-size:clamp(32px,4.6vw,52px);margin:10px 0 4px"></h1>
+    <p class="suave" id="sub">Preencha com calma. Embaixo de cada campo dizemos onde achar a informação.</p>
+
+    <div class="cartao-grade">
+      <div class="lado">
+        <div class="cartao-visual" id="visual">
+          <span class="bandeira" id="v-bandeira"></span>
+          <div class="chip"></div>
+          <div class="num" id="v-num">•••• •••• •••• ••••</div>
+          <div class="base"><span>Titular<b id="v-nome">NOME NO CARTÃO</b></span><span>Validade<b id="v-val">MM/AA</b></span></div>
+        </div>
+        <div class="mini-resumo">
+          <div class="linha"><span>Produtos</span><b id="r-sub"></b></div>
+          <div class="linha"><span>Frete <span class="selo-gratis">1ª compra</span></span><span class="gratis">GRÁTIS</span></div>
+          <div class="linha total"><span>Total</span><span id="r-total"></span></div>
+          <p class="pequeno suave" id="r-parc"></p>
+        </div>
+      </div>
+
+      <form class="painel" id="form" novalidate autocomplete="off">
+        <div class="faixa-teste">🧪 Site de testes: <b>não digite dados de um cartão de verdade.</b> Nada é enviado ou guardado.
+          <button type="button" id="preencher">Preencher com dados de teste</button></div>
+
+        <div class="campo">
+          <label for="numero">Número do cartão <small>São os 16 números que ficam na frente do cartão.</small></label>
+          <input id="numero" inputmode="numeric" placeholder="0000 0000 0000 0000" maxlength="19" autocomplete="off">
+          <div class="erro-msg" id="e-numero">Confira o número: ele tem 16 dígitos (15 no American Express).</div>
+        </div>
+        <div class="campo">
+          <label for="nome">Nome do titular <small>Escreva igualzinho ao que está no cartão.</small></label>
+          <input id="nome" placeholder="NOME COMPLETO" autocomplete="off" style="text-transform:uppercase">
+          <div class="erro-msg" id="e-nome">Digite o nome completo, como está no cartão.</div>
+        </div>
+        <div class="duas">
+          <div class="campo">
+            <label for="validade">Validade <small>Mês e ano. Exemplo: 08/29</small></label>
+            <input id="validade" inputmode="numeric" placeholder="MM/AA" maxlength="5" autocomplete="off">
+            <div class="erro-msg" id="e-validade">Validade inválida ou vencida.</div>
+          </div>
+          <div class="campo">
+            <label for="cvv">Código de segurança <small id="cvv-dica">3 números atrás do cartão (CVV).</small></label>
+            <input id="cvv" inputmode="numeric" placeholder="000" maxlength="4" autocomplete="off" type="password">
+            <div class="erro-msg" id="e-cvv">Digite o código de segurança.</div>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="cpf">CPF do titular <small>Do dono do cartão. Serve para a nota fiscal e para a sua segurança.</small></label>
+          <input id="cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" autocomplete="off">
+          <div class="erro-msg" id="e-cpf">O CPF tem 11 números.</div>
+        </div>
+
+        <!-- só aparece no crédito -->
+        <div id="so-credito" hidden>
+          <h3 class="grupo-titulo">Em quantas vezes?</h3>
+          <div class="campo">
+            <label for="parcelas">Número de parcelas</label>
+            <select id="parcelas"></select>
+          </div>
+
+          <h3 class="grupo-titulo">Endereço da fatura</h3>
+          <div class="duas">
+            <div class="campo">
+              <label for="cep">CEP <small>Já preenchemos o da entrega.</small></label>
+              <input id="cep" inputmode="numeric" placeholder="00000-000" maxlength="9" autocomplete="off">
+              <div class="erro-msg" id="e-cep">O CEP tem 8 números.</div>
+            </div>
+            <div class="campo">
+              <label for="endereco">Rua e número</label>
+              <input id="endereco" placeholder="Rua das Flores, 123" autocomplete="off">
+              <div class="erro-msg" id="e-endereco">Digite a rua e o número.</div>
+            </div>
+          </div>
+          <div class="duas">
+            <div class="campo">
+              <label for="telefone">Telefone <small>Com DDD, para falarmos com você.</small></label>
+              <input id="telefone" inputmode="tel" placeholder="(11) 90000-0000" maxlength="15" autocomplete="off">
+              <div class="erro-msg" id="e-telefone">Digite o telefone com DDD.</div>
+            </div>
+            <div class="campo">
+              <label for="email">E-mail <small>Para enviar a confirmação.</small></label>
+              <input id="email" type="email" placeholder="voce@email.com" autocomplete="off">
+              <div class="erro-msg" id="e-email">Digite um e-mail válido.</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn grande" id="pagar" type="submit" style="margin-top:12px">Pagar</button>
+        <p class="pequeno suave centro" style="margin-top:12px">🔒 Ambiente de testes. Seus dados não saem deste computador.</p>
+      </form>
+    </div>
+  </div>
+</main>
+
+<script src="js/dados.js"></script>
+<script>
+montarCabecalho(4);
+montarFlutuantes("baixo");
+
+const pedido = Pedido.ler();
+if (!pedido || !pedido.itens?.length) location.replace("sacola.html");
+
+const credito = new URLSearchParams(location.search).get("tipo") === "credito";
+$("#titulo").textContent = credito ? "Pagar com cartão de crédito" : "Pagar com cartão de débito";
+$("#r-sub").textContent = dinheiro(pedido.subtotal);
+$("#r-total").textContent = dinheiro(pedido.total);
+$("#pagar").textContent = "Pagar " + dinheiro(pedido.total);
+if (credito) {
+  $("#so-credito").hidden = false;
+  $("#parcelas").innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}x de ${dinheiro(pedido.total / (i + 1))} sem juros</option>`).join("");
+  $("#cep").value = pedido.cep || "";
+  if (pedido.endereco?.rua) $("#endereco").value = `${pedido.endereco.rua}, ${pedido.endereco.numero || ""}`;
+  const mostraParc = () => ($("#r-parc").textContent = `${$("#parcelas").value}x de ${dinheiro(pedido.total / $("#parcelas").value)} sem juros`);
+  $("#parcelas").onchange = mostraParc; mostraParc();
+}
+
+// ---------- máscaras ----------
+const bandeira = (n) => {
+  if (/^3[47]/.test(n)) return "AMEX";
+  if (/^(4011|4312|4389|5041|5066|5090|6277|6362|6363|6504|6505|6516)/.test(n)) return "ELO";
+  if (/^(5[1-5]|2[2-7])/.test(n)) return "MASTERCARD";
+  if (/^4/.test(n)) return "VISA";
+  return "";
+};
+function maskNumero(v) {
+  const n = soNumeros(v);
+  if (/^3[47]/.test(n)) return n.slice(0, 15).replace(/^(\d{4})(\d{0,6})(\d{0,5}).*/, (m, a, b, c) => [a, b, c].filter(Boolean).join(" "));
+  return n.slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+const maskVal = (v) => soNumeros(v).slice(0, 4).replace(/^(\d{2})(\d)/, "$1/$2");
+const maskCpf = (v) => soNumeros(v).slice(0, 11).replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1-$2");
+const maskCep = (v) => soNumeros(v).slice(0, 8).replace(/^(\d{5})(\d)/, "$1-$2");
+const maskTel = (v) => soNumeros(v).slice(0, 11).replace(/^(\d{2})(\d)/, "($1) $2").replace(/(\d{5})(\d{1,4})$/, "$1-$2");
+
+function ligar(id, mask, extra) {
+  const el = $("#" + id);
+  el.addEventListener("input", () => {
+    if (mask) { const pos = el.value; el.value = mask(el.value); }
+    el.classList.remove("invalido"); $("#e-" + id)?.classList.remove("on");
+    extra && extra();
+  });
+}
+const atualizaVisual = () => {
+  const n = soNumeros($("#numero").value);
+  const b = bandeira(n);
+  $("#v-bandeira").textContent = b;
+  $("#v-num").textContent = $("#numero").value || "•••• •••• •••• ••••";
+  $("#v-nome").textContent = $("#nome").value.toUpperCase() || "NOME NO CARTÃO";
+  $("#v-val").textContent = $("#validade").value || "MM/AA";
+  const amex = b === "AMEX";
+  $("#cvv").maxLength = amex ? 4 : 3;
+  $("#cvv").placeholder = amex ? "0000" : "000";
+  $("#cvv-dica").textContent = amex ? "4 números na frente do cartão (CID)." : "3 números atrás do cartão (CVV).";
+};
+ligar("numero", maskNumero, atualizaVisual);
+ligar("nome", null, atualizaVisual);
+ligar("validade", maskVal, atualizaVisual);
+ligar("cvv", soNumeros);
+ligar("cpf", maskCpf);
+ligar("cep", maskCep);
+ligar("telefone", maskTel);
+ligar("endereco"); ligar("email");
+
+// ---------- dados de teste ----------
+$("#preencher").onclick = () => {
+  const v = { numero: "4242 4242 4242 4242", nome: "MARIA DE TESTE", validade: "12/30", cvv: "123", cpf: "123.456.789-09" };
+  if (credito) Object.assign(v, { endereco: $("#endereco").value || "Rua de Teste, 100", telefone: "(11) 91234-5678", email: "teste@exemplo.com", cep: $("#cep").value || "01001-000" });
+  Object.entries(v).forEach(([k, val]) => { $("#" + k).value = val; $("#" + k).classList.remove("invalido"); $("#e-" + k)?.classList.remove("on"); });
+  atualizaVisual();
+};
+
+// ---------- validar e pagar ----------
+function falha(id) { $("#" + id).classList.add("invalido"); $("#e-" + id)?.classList.add("on"); return false; }
+
+$("#form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const n = soNumeros($("#numero").value);
+  const amex = bandeira(n) === "AMEX";
+  const [mm, aa] = $("#validade").value.split("/").map(Number);
+  const hoje = new Date(), ano = hoje.getFullYear() % 100, mes = hoje.getMonth() + 1;
+  const checks = [
+    ["numero", n.length === (amex ? 15 : 16)],
+    ["nome", $("#nome").value.trim().split(/\s+/).filter(Boolean).length >= 2],
+    ["validade", mm >= 1 && mm <= 12 && aa != null && (aa > ano || (aa === ano && mm >= mes))],
+    ["cvv", soNumeros($("#cvv").value).length === (amex ? 4 : 3)],
+    ["cpf", soNumeros($("#cpf").value).length === 11],
+  ];
+  if (credito) checks.push(
+    ["cep", soNumeros($("#cep").value).length === 8],
+    ["endereco", $("#endereco").value.trim().length >= 5],
+    ["telefone", soNumeros($("#telefone").value).length >= 10],
+    ["email", /^\S+@\S+\.\S+$/.test($("#email").value.trim())],
+  );
+  const erros = checks.filter(([, ok]) => !ok).map(([id]) => falha(id) || id);
+  if (erros.length) { $("#" + erros[0]).scrollIntoView({ behavior: "smooth", block: "center" }); $("#" + erros[0]).focus(); return; }
+
+  const btn = $("#pagar");
+  btn.disabled = true; btn.textContent = "Processando seu pagamento…";
+  setTimeout(() => {
+    // guardamos só o que aparece no recibo; o número completo e o CVV NÃO são guardados
+    Pedido.salvar({
+      ...pedido, numero: numeroPedido(), pago: true, metodo: credito ? "credito" : "debito",
+      cartao: { bandeira: bandeira(n) || "Cartão", final: n.slice(-4) },
+      parcelas: credito ? Number($("#parcelas").value) : 1,
+      email: credito ? $("#email").value.trim() : "",
+    });
+    location.href = "pedido.html";
+  }, 1600);
+});
+
+atualizaVisual();
+montarRodape();
+</script>
+</body>
+</html>
