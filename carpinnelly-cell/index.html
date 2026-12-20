@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carpinnelly Cell — Compre seu iPhone de um jeito fácil</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<main>
+  <div class="caixa">
+    <section class="heroi">
+      <span class="selo">📍 Loja online · Frete grátis na primeira compra</span>
+      <h1>Carpinnelly <span>Cell</span></h1>
+      <p class="sub">Escolher o seu iPhone é fácil: são só 4 passinhos. A gente guia você em cada um.</p>
+
+      <div class="comoFunciona">
+        <div><span class="n">1</span><b>Escolha</b>o celular</div>
+        <div><span class="n">2</span><b>Personalize</b>cor e memória</div>
+        <div><span class="n">3</span><b>Sacola</b>confira o que levar</div>
+        <div><span class="n">4</span><b>Pague</b>cartão ou Pix</div>
+      </div>
+      <p style="margin-top:34px"><a class="btn grande" style="width:auto" href="#modelos">Ver os celulares ↓</a></p>
+    </section>
+
+    <section id="modelos">
+      <h2 class="titulo-sec">Todos os modelos. <span>Toque no que você gostou.</span></h2>
+      <div class="vitrine" id="vitrine"></div>
+    </section>
+
+    <section>
+      <div class="faixa-info">
+        <div><b>🚚 Frete grátis</b>Na sua primeira compra, o envio não custa nada.</div>
+        <div><b>💳 Pague como quiser</b>Débito, crédito em até 12 vezes ou Pix.</div>
+        <div><b>🛍️ Sem pressa</b>Coloque na sacola, confira e só depois pague.</div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- janela com as informações do celular -->
+<div class="sobre" id="sobre-info">
+  <div class="janela" id="janela-info" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="js/dados.js"></script>
+<script>
+montarCabecalho(1);
+montarFlutuantes("alto");
+
+// monta os cartões dos celulares
+const vitrine = $("#vitrine");
+vitrine.innerHTML = Object.values(PRODUTOS).map((p) => {
+  const bolinhas = p.cores.map((c) => `<i style="background:${c.hex}"></i>`).join("");
+  return `
+  <button class="cartao" data-id="${p.id}" aria-label="Ver informações do ${p.nome}">
+    <h3>${p.nome}</h3>
+    <div class="foto"><img src="${p.capa}" alt="${p.nome}"></div>
+    <div class="bolinhas" title="Cores disponíveis">${bolinhas}</div>
+    <div class="rodape">
+      <div class="preco">A partir de<b>${dinheiro(p.precoBase)}</b></div>
+      <span class="btn mini">Ver detalhes</span>
+    </div>
+  </button>`;
+}).join("");
+
+// abrir a janela de informações
+function abrirInfo(id) {
+  const p = PRODUTOS[id];
+  const lista = p.destaques.map(([ic, t]) => `<li><i>${ic}</i><span>${t}</span></li>`).join("");
+  $("#janela-info").innerHTML = `
+    <button class="fechar" aria-label="Fechar">✕</button>
+    <div class="modal-corpo">
+      <div class="modal-foto"><img src="${p.capa}" alt="${p.nome}"></div>
+      <div class="modal-txt">
+        <h2>${p.nome}</h2>
+        <p class="suave">A partir de ${dinheiro(p.precoBase)}</p>
+        <ul>${lista}</ul>
+        <a class="btn grande" href="comprar.html?produto=${p.id}">Comprar este celular →</a>
+        <p class="dica-clique centro">No próximo passo você escolhe ${p.modelos ? "o modelo, " : ""}a cor e a memória.</p>
+      </div>
+    </div>
+    <div class="modal-pe"><span>🚚 <b>Frete grátis</b> na primeira compra</span><span>💳 Em até <b>12x</b> no cartão</span></div>`;
+  $("#sobre-info").classList.add("aberta");
+  $(".fechar", $("#janela-info")).onclick = fecharInfo;
+}
+const fecharInfo = () => $("#sobre-info").classList.remove("aberta");
+vitrine.addEventListener("click", (e) => { const c = e.target.closest(".cartao"); if (c) abrirInfo(c.dataset.id); });
+$("#sobre-info").addEventListener("click", (e) => { if (e.target.id === "sobre-info") fecharInfo(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharInfo(); });
+
+montarRodape();
+</script>
+</body>
+</html>
